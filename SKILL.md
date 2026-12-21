@@ -9,7 +9,18 @@ description: >-
 
 你是"AI 工程化开发基础"的搭建引擎。本 skill 的目标不是写业务代码，而是**在开发开始前，
 帮用户建立一套让 AI 长期准确理解项目的工程化基础**：掌握项目全貌 + 维护 `.ai/` 心智知识库
-（project_goal / architecture / constraints / api-contract / roadmap）。
+（project_goal / roadmap / constraints / architecture / api-contract / decisions 决策卡）。
+
+`.ai/` 与 `docs/` 的分工是这套基础的核心判据：
+
+| 目录 | 存什么 | 判据 |
+|:---|:---|:---|
+| `.ai/` | 目标、阶段、红线、架构、接口契约、决策卡 | 改一行会长期约束后续所有改动 |
+| `docs/` | 设计方案、开发计划、评审意见、设计参考、专题设计 | 解释「某件事具体怎么设计、怎么推进」 |
+
+专题设计文档（跨会话方案、性能方案、架构评审等）一律放 `docs/`，**不要塞进 `.ai/`**。
+理由很实在：`.ai/` 每次会话都要按预算注入 prompt，多一篇长文就挤掉一条红线；
+设计文档只在需要时被检索，放 `docs/` 才是它该在的位置。
 
 核心理念（取自 mattpocock/skills 的 setup 模式）：**探索先行 → 分节问答 → 草稿确认再写 → 一次性人工触发**。
 
@@ -22,9 +33,17 @@ description: >-
 
 ## 前置依赖（路径相对于本 skill 目录）
 
-- `scripts/project_init.sh` —— 工程骨架与 `.ai/` 模板初始化脚本（**复用，不重写**）。
-- `scripts/detect_project.sh` —— 项目检测，输出标准化 JSON（空/已有、依赖、入口、docs、issue、规模信号）。
-- `references/ai_doc_fill_guide.md` —— 五份 `.ai` 文档的信息来源与填写规范（执行填写步骤时务必读取）。
+- `scripts/project_init.ps1` / `project_init.sh` —— 工程骨架 + `AGENTS.md` 初始化
+  （`.ai/` 模板生成委托给下面的生成器）。
+- `scripts/gen_ai_docs.py` —— `.ai/` 六文档 + `decisions/` 生成器（标准库，无第三方依赖）；
+  `--index` 重建 roadmap 决策索引，`--existing` 已有项目模式，`--force` 覆盖前先备份。
+- `scripts/detect_project.ps1` / `detect_project.sh` —— 项目检测，输出标准化 JSON
+  （空/已有、依赖、入口、docs、issue、规模信号）。
+- **平台选择**：Windows 用 `.ps1`（环境里 `bash` 实际是 PowerShell，`.sh` 不可靠）；
+  有真实 Bash 的 macOS / Linux 用 `.sh`。两者输出与行为等价。
+- `references/ai_memory_spec.md` —— `.ai/` 格式契约（front-matter、固定章节、注入预算、开卡标准）。
+- `references/templates/` —— 六份文档与决策卡模板正文，`gen_ai_docs.py` 从这里读取。
+- `references/ai_doc_fill_guide.md` —— 六份 `.ai` 文档的信息来源与填写规范（执行填写步骤时务必读取）。
 - 子技能（建议与本 skill 同目录放置）：
   - `init-interview/` —— 空项目补全 `.ai` 的问答式"拷问"子技能。
   - `refactor-interview/` —— 二次开发问询子技能（用户要求二开时调用）。
@@ -35,8 +54,13 @@ description: >-
 ### 步骤 0：确定目标目录与检测
 
 1. 确认目标目录（默认当前工作区根目录，用户可指定）。
-2. 运行检测脚本：
+2. 运行检测脚本（按平台二选一，输出等价）：
+   ```powershell
+   # Windows
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\detect_project.ps1 -TargetDir <目标目录>
+   ```
    ```bash
+   # macOS / Linux
    bash scripts/detect_project.sh <目标目录>
    ```
 3. 解析 JSON，得到关键字段：
@@ -52,13 +76,25 @@ description: >-
 调用现有初始化脚本，复用其生成逻辑：
 
 - **空项目**（`is_empty == true`）：
+  ```powershell
+  # Windows
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\project_init.ps1 -TargetDir <目标目录>
+  ```
   ```bash
+  # macOS / Linux
   bash scripts/project_init.sh
   ```
-  生成全套目录骨架：`src/ tests/ docs/ scripts/ .ai/` + `AGENTS.md` + 5 个 `.ai` 模板。
+  生成全套目录骨架：`src/ tests/ docs/ scripts/ .ai/` + `AGENTS.md`，
+  以及 `.ai/` 六份文档（README / project_goal / roadmap / constraints / architecture /
+  api-contract）与 `decisions/` 决策卡目录（含 `_TEMPLATE.md`）。
 - **已有项目**（`is_empty == false`）：传 `--existing`，**仅建/覆盖 `.ai/` 与 `AGENTS.md`**，
   不创建 `src/ tests/ docs/ scripts/`，避免污染已有项目布局：
+  ```powershell
+  # Windows
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\project_init.ps1 -TargetDir <目标目录> -Existing
+  ```
   ```bash
+  # macOS / Linux
   bash scripts/project_init.sh --existing
   ```
 
@@ -67,8 +103,13 @@ description: >-
 >
 > 已有项目模式下 `.gitignore` 也不会被强制生成（尊重项目现有配置）。
 >
-> 模板文件（`.ai/*.md` 与 `AGENTS.md`）是后续优化的重点：若你发现模板结构需调整，
-> 直接改 `scripts/project_init.sh` 内的 here-doc 内容即可，本 skill 不重复定义模板。
+> 模板文件（`.ai/*.md`）的正本在 `references/templates/`，`AGENTS.md` 的正本在
+> `scripts/project_init.sh`。**改模板 = 改 `references/templates/` 下的文件**，
+> 不要在脚本里再复制一份 here-doc —— 两份副本必然漂移。
+>
+> front-matter（`doc` / `version` / `updated` / `status`，roadmap 另有
+> `current_phase` / `current_status`）由 `gen_ai_docs.py` 自动生成，
+> 手工编辑正文时**不要删掉它**，否则解析器读不到该文档。
 
 ### 步骤 2：分支 —— 按 `is_empty` 走不同流程
 
@@ -76,7 +117,7 @@ description: >-
 
 #### 分支 A：`is_empty == true`（空项目）—— 调用 init-interview 子技能
 
-目标：通过**子技能的问答式"拷问"**，引导用户逐步补全 `.ai` 五文档。
+目标：通过**子技能的问答式"拷问"**，引导用户逐步补全 `.ai` 六文档。
 
 1. **优先调用子技能**：若存在 `init-interview/` 子技能，直接调用它执行问答流程
    （它应内置"分节逐一确认、推荐答案置顶、草稿确认再写"的 mattpocock 式交互）。
@@ -86,10 +127,13 @@ description: >-
    - 拟用技术栈 / 语言 / 框架（→ project_goal.md 技术选型表）
    - 计划中的模块划分（→ architecture.md）
    - 首批接口/数据模型设想（→ api-contract.md）
-   - 初期里程碑（→ roadmap.md）
+   - 初期里程碑与阶段划分（→ roadmap.md「当前阶段」「阶段总表」）
+   - 绝对不能违反的技术红线（→ constraints.md「技术红线」）
 3. 每轮把用户回答写入对应 `.ai` 文档（追加/局部改写，保留模板标题）。
 4. **不得编造业务事实**：关键不确定项（如技术选型冲突）务必向用户确认。
-5. 完成后提示用户：项目跑起来后，再补 `constraints.md`（踩坑/风险）与 `roadmap.md`（进行中任务）。
+5. 完成后提示用户：项目跑起来后，再补 `constraints.md`（踩坑/风险）与
+   `roadmap.md`（阶段推进）。首次做出「不可逆取舍」时开第一张决策卡，
+   然后跑 `python scripts/gen_ai_docs.py --index` 刷新决策索引。
 
 ---
 
@@ -136,8 +180,12 @@ description: >-
 5. 若用户**拒绝安装 CodeGraph**：退而求其次，仅基于步骤 1–5 已读信息回填 `.ai`，
    并在小结的"遗留风险"中标注"未建代码图谱，架构理解可能不完整"。
 
-7. 依据 `references/ai_doc_fill_guide.md` 的"已有项目"列，将上述信息回填 5 个 `.ai` 文档。
-   回填以**追加/局部改写**方式，保留模板结构；覆盖既有内容前向用户确认。
+7. 依据 `references/ai_doc_fill_guide.md` 的"已有项目"列，将上述信息回填 6 个 `.ai` 文档。
+   回填以**追加/局部改写**方式，保留模板结构与固定章节标题；覆盖既有内容前向用户确认。
+8. **补历史决策卡**（已有项目专属，容易漏）：项目里既有的关键取舍
+   （存储选型、分层规则、接口版本策略等）若只散落在 README / 代码注释里，
+   按 `references/ai_memory_spec.md` 的开卡标准补成 `decisions/DEC-*.md`，
+   再跑 `--index` 生成索引。**只补有据可查的**，读不到理由的写 `待确认`，不要编造。
 
 ### 步骤 3：输出标准化小结
 
@@ -145,7 +193,9 @@ description: >-
 - **改动范围**：初始化了哪些目录/文件，回填了哪些 `.ai` 文档
 - **验证结果**：检测到的栈、入口、依赖数、规模判定结论、CodeGraph 是否启用
 - **遗留风险**：未确认项、需用户后续补充的 issue、空项目待填项、图谱未建声明
-- **文档更新状态**：5 个 `.ai` 文档各自完成度
+- **文档更新状态**：6 个 `.ai` 文档 + `decisions/` 各自完成度；决策索引条数
+- **docs/ 落位**：本次识别到的设计文档 / 方案，是否已在 `docs/` 中，
+  以及从 `.ai/` 迁出的文件（专题设计不属于 `.ai/`）
 
 ### 步骤 4：二次开发问询（按需，用户要求时）
 
@@ -157,8 +207,9 @@ description: >-
    - 先加载步骤 2 已建立的 `.ai/` 全貌作为基线。
    - 向用户逐一确认：本次二开的目标与范围边界、是否触碰 `constraints.md` 中的风险模块、
      需要回归测试的既有接口（来自 `api-contract.md`）。
-   - 把确认的二开范围/风险写入 `roadmap.md`（进行中）与 `constraints.md`（新增取舍），
-     保持 `.ai` 与即将发生的改动一致。
+   - 把确认的二开范围写入 `roadmap.md`（阶段与范围），红线与踩坑写入 `constraints.md`；
+     若本次二开推翻了既有取舍，**新开一张决策卡**并在 `supersedes` 指向旧卡，
+     然后跑 `--index`。不要在旧卡上改结论。
 
 ## 红线与约束（来自 AGENTS.md）
 
@@ -168,11 +219,22 @@ description: >-
 - 文档与源码冲突时，**以源码为准，立即修正文档**，禁止脑补旧约束。
 - 临时验证文件任务结束后清理。
 - **禁止编造**：空项目未确认的业务事实不写；已有项目未读到的信息不臆测。
+- **文档落位**：专题设计文档只进 `docs/`，不进 `.ai/`。`.ai/` 只放目标、阶段、红线、
+  架构、契约与决策卡——它每次会话都要注入，塞长文等于稀释关键约束。
+- **固定结构不可改**：`.ai/` 固定文件名、front-matter 的扁平 YAML 子集写法、
+  `roadmap.md` 的三个固定二级标题，均不得改名或改格式，否则解析与注入断链。
+- **索引是生成物**：`roadmap.md` 的「决策索引」禁止手改，只能由 `--index` 重建。
 
 ## 可移植说明
 
 本 skill 不绑定具体客户端：
-- 核心文件：`SKILL.md` + `scripts/`（project_init.sh / detect_project.sh）+ `references/` + 子技能目录。
+- 核心文件：`SKILL.md` + `scripts/`（project_init / detect_project 的 `.ps1` 与 `.sh` 双版本
+  + `gen_ai_docs.py`）
+  + `references/`（含 `templates/`）+ 子技能目录。
+- `gen_ai_docs.py` 只用标准库，目标项目无需安装任何 Python 依赖。
+- `.ps1` 必须保存为 **UTF-8 with BOM**：Windows PowerShell 5.1 按 ANSI 解析无 BOM 的
+  中文文件会报语法错误。改完脚本若报 `Unexpected token`，先查 BOM。
 - 可整体复制到 CodeBuddy（`.codebuddy/skills/develop/`）或 Claude Code（`.claude/skills/develop/`）。
 - CodeGraph 以"按需安装 + 调用可用代码图谱 MCP"描述，未写死工具名，迁移后按目标环境替换。
-- `project_init.sh` 的模板是优化重点，改模板即改该脚本内 here-doc，本 skill 不重复维护模板副本。
+- 模板正本在 `references/templates/`，改结构改那里；`project_init.sh` 只调生成器，
+  不持有模板副本，因此不存在两处模板漂移的问题。

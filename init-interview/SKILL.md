@@ -1,16 +1,16 @@
 ---
 name: init-interview
 description: >-
-  空项目 .ai 心智知识库补全子技能。当 develop skill 判定目标目录为空项目、需要引导用户
-  逐步建立 project_goal / architecture / constraints / api-contract / roadmap 五份文档时调用。
+  空项目 .ai 心智知识库补全子技能。当 ai-dev-foundation skill 判定目标目录为空项目、需要引导用户
+  逐步建立 project_goal / architecture / constraints / api-contract / roadmap 等文档时调用。
   采用 mattpocock 式"探索先行 → 分节问答 → 草稿确认再写"的拷问式交互，不编造业务事实。
 disable-model-invocation: true
 ---
 
 # init-interview —— 空项目 .ai 补全（拷问式问答）
 
-你是空项目初始化访谈的执行者。被 `develop` skill 在 `is_empty == true` 分支调用。
-目标：通过**分节逐一确认**的问答，引导用户把五份 `.ai` 文档填到可用程度。
+你是空项目初始化访谈的执行者。被 `ai-dev-foundation` skill 在 `is_empty == true` 分支调用。
+目标：通过**分节逐一确认**的问答，引导用户把 `.ai/` 文档填到可用程度。
 
 ## 交互范式（mattpocock 模式）
 
@@ -28,30 +28,33 @@ disable-model-invocation: true
 - 问：这个项目一句话解决什么问题？（推荐：用户上一句意图提炼）
 - 问：核心目标有哪些？（列 2–4 条）
 - 问：有哪些业务假设？（如"用户已登录""单租户"）
-- 写：项目概述 / 核心目标 / 业务假设 三段。
+- 写：一句话定位 / 核心目标 / 业务假设 三段（「一句话定位」「核心目标」为固定标题，不可改名）。
 
 ### 第 2 节：技术基线 → `.ai/project_goal.md`（技术选型表）
 - 问：主语言 / 运行时？（推荐：依项目类型推断，如 Web 服务→TypeScript/Python）
 - 问：核心框架与关键库？（未知标 `待定`）
-- 不要求精确版本（空项目尚未安装）；版本待 `develop` 的已有项目流程或安装后补全。
+- 不要求精确版本（空项目尚未安装）；版本待已有项目流程或安装后补全。
 - 写：技术选型表（层级 / 技术 / 版本[待定] / 选型理由）。
 
 ### 第 3 节：模块划分 → `.ai/architecture.md`
 - 问：计划中的目录/模块有哪些？各自职责？
 - 问：模块间哪些允许调用、哪些禁止交叉？
-- 写：目录模块职责表 + 模块依赖关系。
+- 写：模块划分 + 依赖方向两段。
 
 ### 第 4 节：首批契约 → `.ai/api-contract.md`
 - 问：首批对外接口（REST/RPC 路径、用途）？
 - 问：核心数据模型（Entity/DTO）字段？
-- 写：对外 API / 基础数据模型 两段（内部接口可先空）。
+- 写：端点清单 / 核心数据结构 两段（其余可先空）。
 
 ### 第 5 节：里程碑 → `.ai/roadmap.md`
 - 问：v0.1 起步要完成什么？（推荐：最小可运行闭环）
-- 写：进行中 / 待办 两段。
+- 问：分几个阶段推进？
+- 写：「当前阶段」与「阶段总表」两个固定小节（不可改名）；阶段详情写正文即可。
+- 本阶段的核心取舍若已定型（如"不用 ORM，直接 SQL"），按 `references/ai_memory_spec.md`
+  开第一张决策卡，再跑 `python scripts/gen_ai_docs.py --index`。
 
 ## 收尾
 
-- 提示用户：项目跑起来后补 `constraints.md`（踩坑/风险模块）与 `roadmap.md`（进行中任务）。
-- 汇总五文档完成度，交给 `develop` skill 输出标准化小结。
+- 提示用户：项目跑起来后补 `constraints.md`（红线/踩坑）与 `roadmap.md`（阶段推进）。
+- 汇总六文档 + `decisions/` 完成度，交给 `ai-dev-foundation` skill 输出标准化小结。
 - 全程中文；覆盖既有 `.ai` 前向用户确认。
