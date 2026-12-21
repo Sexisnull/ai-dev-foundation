@@ -1,0 +1,7 @@
+# 脚本与模板在仓库里一律用 LF：.sh 的 shebang、.ps1 的 here-string 正文、
+# 以及 gen_ai_docs.py 的模板读取都按 LF 处理，检出成 CRLF 会让两平台产出不一致。
+*.sh   text eol=lf
+*.ps1  text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+*.gitattributes text eol=lf

@@ -92,19 +92,23 @@ Minor bug fixes, text adjustments, local parameter changes, simple formatting op
 
 ## 4. AI Mental Document Linkage Rules
 
-The project's five mental documents are **strongly bound and mandatorily updated** with development behavior to prevent divergence between documents and code.
+The six documents in `.ai/` and the `decisions/` decision cards are **strongly bound and mandatorily updated** with development behavior to prevent divergence between documents and code.
 
 | Development Behavior | Corresponding Mental Document | Update Requirement |
 |---|---|---|
-| Project goal/scope/requirement changes | .ai/project_goal.md | Update project positioning, core goals, business scope, non-functional constraints |
-| Architecture layering, module responsibilities, directory refactoring | .ai/architecture.md | Update architecture diagrams, data flow, module boundaries, dependency relationships |
-| Technology choices, trade-offs, pitfall fixes, risk changes | .ai/constraints.md | Record decision rationale, historical issues, risk modules, prohibited practices |
-| New/modified APIs, data models, field structures | .ai/api-contract.md | Synchronously update interface contracts, input/output parameters, data table structures, model definitions |
-| Iteration progress, feature completion, task blockers | .ai/roadmap.md | Update milestone status, to-do, in-progress, blockers |
+| Project goal/scope changes | `.ai/project_goal.md` | Update positioning, core goals, non-goals, technology choices |
+| Architecture layering, module responsibilities, dependency direction changes | `.ai/architecture.md` | Update module boundaries, dependency direction, data flow, extension points |
+| Technology choices, trade-offs, pitfall fixes | `.ai/constraints.md` | Update red lines, architecture constraints, coding standards |
+| New/modified APIs, data structures | `.ai/api-contract.md` | Synchronously update endpoints, fields, error codes, compatibility |
+| Phase progress, milestone completion | `.ai/roadmap.md` | Update current phase, phase table |
+| Irreversible trade-off made | `.ai/decisions/DEC-*.md` | Open a new decision card, then run `gen_ai_docs.py --index` |
 
 ### Update Trigger Principles
-- Only update the corresponding document when the current change actually touches a "development behavior" row in the table above. Do not update without substantive changes; do not update for the sake of updating.
-- Lightweight tasks (minor bug fixes, text adjustments, parameter changes) do not trigger any .ai writes.
+
+- Only update the corresponding document when the current change actually touches a row in the table above. Do not update without substantive changes.
+- Lightweight tasks (minor bug fixes, text adjustments, parameter changes) do not trigger any `.ai` writes.
+- **`.ai/` holds long-term constraints only**; design proposals, review notes and topic designs belong in `docs/`.
+- The "Decision Index" in `roadmap.md` is generated, **never edit it by hand**.
 
 ## 5. Output and Collaboration Standards
 
