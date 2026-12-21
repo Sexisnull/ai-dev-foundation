@@ -70,12 +70,17 @@ def render_front_matter(kind: str) -> str:
 def _backup(root: Path) -> Path:
     stamp = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     backup = root / f".ai_backup_{stamp}"
+    # 脚本已先备份过时 .ai 目录已存在，临时目录（如 /tmp 软链到 C:）路径大小写也可能撞上
+    n = 1
+    while backup.exists():
+        backup = root / f".ai_backup_{stamp}_{n}"
+        n += 1
+    backup.mkdir(parents=True, exist_ok=True)
     src = root / ".ai"
     if src.is_dir():
         shutil.copytree(src, backup / ".ai")
     agents = root / "AGENTS.md"
     if agents.is_file():
-        backup.mkdir(parents=True, exist_ok=True)
         shutil.copy2(agents, backup / "AGENTS.md")
     return backup
 

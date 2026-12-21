@@ -42,7 +42,8 @@ description: >-
 - **平台选择**：Windows 用 `.ps1`（环境里 `bash` 实际是 PowerShell，`.sh` 不可靠）；
   有真实 Bash 的 macOS / Linux 用 `.sh`。两者输出与行为等价。
 - `references/ai_memory_spec.md` —— `.ai/` 格式契约（front-matter、固定章节、注入预算、开卡标准）。
-- `references/templates/` —— 六份文档与决策卡模板正文，`gen_ai_docs.py` 从这里读取。
+- `references/templates/` —— `AGENTS.md`、六份文档与决策卡模板正文，两个初始化脚本与
+  `gen_ai_docs.py` 都从这里读取。
 - `references/ai_doc_fill_guide.md` —— 六份 `.ai` 文档的信息来源与填写规范（执行填写步骤时务必读取）。
 - 子技能（建议与本 skill 同目录放置）：
   - `init-interview/` —— 空项目补全 `.ai` 的问答式"拷问"子技能。
@@ -103,9 +104,9 @@ description: >-
 >
 > 已有项目模式下 `.gitignore` 也不会被强制生成（尊重项目现有配置）。
 >
-> 模板文件（`.ai/*.md`）的正本在 `references/templates/`，`AGENTS.md` 的正本在
-> `scripts/project_init.sh`。**改模板 = 改 `references/templates/` 下的文件**，
-> 不要在脚本里再复制一份 here-doc —— 两份副本必然漂移。
+> 模板文件（`.ai/*.md` 与 `AGENTS.md`）的正本全在 `references/templates/`。
+> **改模板 = 改 `references/templates/` 下的文件**，`.sh` 与 `.ps1` 都直接读取该目录，
+> 脚本里没有副本 —— 两份副本必然漂移。
 >
 > front-matter（`doc` / `version` / `updated` / `status`，roadmap 另有
 > `current_phase` / `current_status`）由 `gen_ai_docs.py` 自动生成，
@@ -236,5 +237,7 @@ description: >-
   中文文件会报语法错误。改完脚本若报 `Unexpected token`，先查 BOM。
 - 可整体复制到 CodeBuddy（`.codebuddy/skills/develop/`）或 Claude Code（`.claude/skills/develop/`）。
 - CodeGraph 以"按需安装 + 调用可用代码图谱 MCP"描述，未写死工具名，迁移后按目标环境替换。
-- 模板正本在 `references/templates/`，改结构改那里；`project_init.sh` 只调生成器，
-  不持有模板副本，因此不存在两处模板漂移的问题。
+- 模板正本全在 `references/templates/`（含 `AGENTS.md`），改结构改那里；两个初始化脚本
+  按相对路径读取，不持有模板副本，因此不存在两处模板漂移的问题。
+- 复制到别的客户端时必须**整目录**复制：脚本按 `scripts/../references/templates/` 找模板，
+  少了 `references/` 会在初始化时直接报错退出。

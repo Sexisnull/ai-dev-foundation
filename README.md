@@ -60,7 +60,7 @@ ai-dev-foundation/
 │   ├── ai_memory_spec.md        # .ai/ 规范摘要（分工、注入预算、开卡标准）
 │   ├── ai_doc_fill_guide.md     # 六份 .ai 文档的填写规范与 AI 自判表
 │   ├── codegraph_setup.md       # CodeGraph 按需安装/调用指引
-│   └── templates/               # 模板正本：README/六文档/决策卡
+│   └── templates/               # 模板正本：AGENTS.md / .ai 六文档 / 决策卡
 ├── init-interview/SKILL.md      # 空项目拷问式问答子技能
 └── refactor-interview/SKILL.md  # 二次开发问询子技能
 ```
@@ -74,7 +74,8 @@ ai-dev-foundation/
 - **CodeGraph 是可选增强**：仅当 AI 判断人工读取不足以掌握全貌时才引导安装，非内置依赖。
 - **模板可扩充**：生成的 `.ai/` 文档为占位骨架，AI 会在交流/开发中自行扩充；
   但 front-matter 与固定二级标题不可改动。
-- **模板只有一份**：正本在 `references/templates/`，脚本不再内嵌 here-doc 副本。
+- **模板只有一份**：`AGENTS.md` 与 `.ai/` 六文档、决策卡的正本都在 `references/templates/`，
+  `.sh` 与 `.ps1` 直接读取该目录，脚本内无副本；整目录复制本 skill，别只拷 `scripts/`。
 - **`.ps1` 需 UTF-8 with BOM**：Windows PowerShell 5.1 按 ANSI 解析无 BOM 的中文文件
   会报语法错误；改动脚本后若报 `Unexpected token`，先确认 BOM。
 - **索引是生成物**：`roadmap.md` 的「决策索引」禁止手改，用 `gen_ai_docs.py --index` 重建。
